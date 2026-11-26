@@ -26,7 +26,15 @@ def calculer_decalage (code):
     longueur = float(len(code))
     m = [0, 100]
     for i in range (26):
-        diff = sum(abs(b - frequence_theorique[a]) for a, b in enumerate([100 * lettre / longueur for lettre in map(code.count, "ABCDEFGHIJKLMNOPQRSTUVWXYZ")]))
+        diff = sum(
+            abs(
+                actual_freq - frequence_theorique[index])
+                for index, actual_freq in enumerate([
+                    100 * lettre / longueur
+                    for lettre in map(code.count, "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+                ]
+            )
+        )
         if diff < m[1]: m = i, diff
         code = decaler (code, 1)
     return m [0]

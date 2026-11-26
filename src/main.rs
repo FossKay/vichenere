@@ -68,36 +68,47 @@ fn main() {
     println!("Message encrypté: {}", to_str(&encrypted));
 
     let key_size = key.len();
-    let mut key_chars: Vec<Vec<(u8, f32)>> = vec![Vec::new(); key_size];
     let encr_len = encrypted.len();
+
+    // For each index of the key, assigned score for each candidate letter
+    let mut key_chars: Vec<Vec<(u8, f32)>> = vec![Vec::new(); key_size];
+    // For each index of the key, candidate letters sorted by score
     let mut new_chars: Vec<Vec<u8>> = Vec::new();
 
     assert!(key_size <= encr_len - 1); // for chars count
 
     for key_index in 0..key_size {
         for key_char in 0..ABC_LEN {
+            // don't use with a text where a letter is used >255 times
+            let mut count = [0u8; 26];
             // if the key isn't random, it counts too
-            let mut score = FREQS[key_char as usize];
+            count[key_char as usize] += 1;
             for c in (key_index..encr_len).step_by(key_size) {
-                score += FREQS[((encrypted[c] + 26 - key_char) % ABC_LEN) as usize];
+                count[((encrypted[c] + 26 - key_char) % ABC_LEN) as usize] += 1;
             }
-            let chars_count = (encr_len - key_index) / key_size;
-            score /= (1 + chars_count) as f32;
+            // count the key too
+            let chars_count = 1 + (encr_len - key_index) / key_size;
+            let score = (0..26usize).map(|index| {
+                ((count[index] as f32) / (chars_count as f32) - FREQS[index]).abs()
+            }).sum();
             key_chars[key_index].push((key_char, score));
         }
-        // f32 doesn't implement Ord... can't compare :(
-        key_chars[key_index].sort_by_key(|(_, y)| (y * 100_000.0) as u32);
-        new_chars.push(key_chars[key_index].iter().copied().rev().map(|(a,_)| a).collect());
+        key_chars[key_index].sort_by(
+            |(_, y1), (_, y2)|
+            y1.total_cmp(y2)
+        );
+        new_chars.push(
+            key_chars[key_index]
+                .iter()
+                .copied()
+                .map(|(a,_)| a)
+                .collect()
+        );
     }
 
     for key_index in 0..key_size {
-        if !new_chars[key_index].contains(&key[key_index]) {
-            println!("Key index #{key_index}")
-        }
+        println!("Key index #{key_index}");
         println!("{:?}", new_chars[key_index].iter().map(|&x| get_abc(x)).collect::<String>());
     }
-    //let decrypted = decrypt(&encrypted, &key_chars);
-    //println!("Clé retrouvée: {}", to_str(&key_chars));
-    //println!("Message décrypté: {}", to_str(&decrypted));
     println!("Fini!");
 }
