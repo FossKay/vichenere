@@ -5,7 +5,7 @@ const ABC_LEN: u8 = 26;
 const ABC_LEN_USIZE: usize = ABC_LEN as usize;
 
 // FROM WIKIPEDIA
-const FREQS: [f32; ABC_LEN_USIZE] = [8.4, 1.06, 3.03, 4.18, 17.26, 1.12, 1.27, 0.92, 7.34, 0.31, 0.05, 6.01, 2.96, 7.13, 5.26, 3.01,0.99, 6.55, 8.08, 7.07, 5.74, 1.32, 0.04, 0.45, 0.3, 0.12];
+const FREQS: [f32; ABC_LEN_USIZE] = [8.4, 1.06, 3.03, 4.18, 17.26, 1.12, 1.27, 0.92, 7.34, 0.31, 0.05, 6.01, 2.96, 7.13, 5.26, 3.01, 0.99, 6.55, 8.08, 7.07, 5.74, 1.32, 0.04, 0.45, 0.3, 0.12];
 
 fn index_abc(x: char) -> u8 {
     ABC.chars().position(|n| n == x).unwrap() as u8
@@ -84,12 +84,16 @@ fn main() {
             // if the key isn't random, it counts too
             count[key_char as usize] += 1;
             for c in (key_index..encr_len).step_by(key_size) {
+                // + 26 so that the modulo doesn't overflow
+                // basically adds one to the character count of the decoded letter
                 count[((encrypted[c] + 26 - key_char) % ABC_LEN) as usize] += 1;
             }
-            // count the key too
+            // counts the key too
             let chars_count = 1 + (encr_len - key_index) / key_size;
+            // compute the sum of the absolute differences of the
+            // french letter distribution and the decoded text part
             let score = (0..26usize).map(|index| {
-                ((count[index] as f32) / (chars_count as f32) - FREQS[index]).abs()
+                (100f32 * (count[index] as f32) / (chars_count as f32) - FREQS[index]).abs()
             }).sum();
             key_chars[key_index].push((key_char, score));
         }

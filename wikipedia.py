@@ -16,6 +16,8 @@ def calculer_IC (code, pas):
         nb_lettre = [0] * 26
         for compteur, lettre in enumerate(code [i::pas]):
             nb_lettre [ord(lettre)- 65] += 1
+        # occurence count of each letter: n -> n*(n-1)
+        # sums them, then divide by len(code[i::pas]) * (... + 1)
         IC.append(sum(map(somme, nb_lettre)) / float(compteur * (compteur + 1)))
     return sum(IC) / float(len(IC))
 
